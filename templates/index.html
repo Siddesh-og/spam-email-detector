@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Spam Detector</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0d0f14;
+      --surface: #151821;
+      --surface2:#1c2030;
+      --border:  #252a3a;
+      --text:    #e8eaf0;
+      --muted:   #6b7280;
+      --spam:    #f05252;
+      --safe:    #22c27a;
+      --accent:  #5b7fff;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 32px;
+      width: 100%;
+      max-width: 580px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(91,127,255,0.15);
+      color: var(--accent);
+      border: 1px solid rgba(91,127,255,0.3);
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 28px;
+      line-height: 1.5;
+    }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.92rem;
+      padding: 14px 16px;
+      resize: vertical;
+      min-height: 140px;
+      outline: none;
+      transition: border-color 0.2s;
+      line-height: 1.6;
+    }
+
+    textarea:focus { border-color: var(--accent); }
+
+    .btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 14px;
+      background: var(--accent);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      letter-spacing: 0.3px;
+    }
+
+    .btn:hover  { opacity: 0.9; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .result {
+      margin-top: 24px;
+      padding: 24px;
+      border-radius: 12px;
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result.spam {
+      background: rgba(240,82,82,0.08);
+      border: 1px solid rgba(240,82,82,0.3);
+    }
+
+    .result.safe {
+      background: rgba(34,194,122,0.08);
+      border: 1px solid rgba(34,194,122,0.3);
+    }
+
+    .result-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .result-icon {
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .result-label {
+      font-size: 1.4rem;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .result.spam .result-label { color: var(--spam); }
+    .result.safe .result-label { color: var(--safe); }
+
+    .result-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .confidence-wrap { margin-top: 4px; }
+
+    .confidence-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .confidence-pct {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .bar-wrap {
+      height: 8px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.6s ease;
+    }
+
+    .spam .bar-fill  { background: var(--spam); }
+    .safe .bar-fill  { background: var(--safe); }
+
+    .examples {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .examples-title {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .example-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .chip.spam-chip:hover { border-color: var(--spam); }
+    .chip.safe-chip:hover { border-color: var(--safe); }
+
+    @media (max-width: 420px) {
+      .card { padding: 24px 18px; }
+      h1    { font-size: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <span class="badge">ML Powered</span>
+  <h1>Spam Detector</h1>
+  <p class="subtitle">Paste any email or message below. The AI will analyse it and tell you if it's spam or not.</p>
+
+  <label>Email / Message Text</label>
+  <textarea id="input-text" placeholder="e.g. Congratulations! You have won a free iPhone. Click here to claim your prize now..."></textarea>
+
+  <button class="btn" onclick="analyse()" id="btn">Analyse Message</button>
+
+  <div class="result" id="result">
+    <div class="result-top">
+      <span class="result-icon" id="result-icon"></span>
+      <div>
+        <div class="result-label" id="result-label"></div>
+        <div class="result-sub" id="result-sub"></div>
+      </div>
+    </div>
+    <div class="confidence-wrap">
+      <div class="confidence-label">
+        <span>Confidence</span>
+        <span class="confidence-pct" id="conf-pct"></span>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-fill" id="conf-bar" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="examples">
+    <p class="examples-title">Try an example</p>
+    <div class="example-chips">
+      <span class="chip spam-chip" onclick="setExample('Congratulations! You won a free iPhone. Click here to claim your prize now!')">🚨 Spam example</span>
+      <span class="chip spam-chip" onclick="setExample('URGENT: Your bank account has been compromised. Verify immediately.')">🚨 Bank scam</span>
+      <span class="chip safe-chip" onclick="setExample('Hey, are we still meeting for lunch tomorrow?')">✅ Normal message</span>
+      <span class="chip safe-chip" onclick="setExample('Please find attached the project report for your review.')">✅ Work email</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  function setExample(text) {
+    document.getElementById('input-text').value = text;
+    document.getElementById('result').style.display = 'none';
+  }
+
+  async function analyse() {
+    const text = document.getElementById('input-text').value.trim();
+    if (!text) { alert('Please enter some text first.'); return; }
+
+    const btn = document.getElementById('btn');
+    btn.disabled = true;
+    btn.textContent = 'Analysing...';
+
+    try {
+      const res  = await fetch('/predict', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ text })
+      });
+      const data = await res.json();
+
+      const resultEl  = document.getElementById('result');
+      const labelEl   = document.getElementById('result-label');
+      const iconEl    = document.getElementById('result-icon');
+      const subEl     = document.getElementById('result-sub');
+      const pctEl     = document.getElementById('conf-pct');
+      const barEl     = document.getElementById('conf-bar');
+
+      resultEl.className = 'result ' + (data.is_spam ? 'spam' : 'safe');
+      labelEl.textContent = data.label;
+      iconEl.textContent  = data.is_spam ? '🚨' : '✅';
+      subEl.textContent   = data.is_spam
+        ? 'This message shows signs of spam or phishing.'
+        : 'This message appears to be legitimate.';
+      pctEl.textContent   = data.confidence + '%';
+      barEl.style.width   = '0%';
+      resultEl.style.display = 'block';
+
+      setTimeout(() => { barEl.style.width = data.confidence + '%'; }, 50);
+
+    } catch (err) {
+      alert('Something went wrong. Make sure Flask server is running.');
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Analyse Message';
+  }
+</script>
+
+</body>
+</html>
